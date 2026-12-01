@@ -490,7 +490,6 @@ main:focus {
 }
 .article-body img {
   margin-block:var(--lg) var(--sm);
-  width:auto;
   max-width:100%
 }
 .text-image {

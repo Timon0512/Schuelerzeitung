@@ -78,6 +78,7 @@ class ImageVariantTests(unittest.TestCase):
         self.assertIn(f'/redaktion/medien/{media.pk}/small 640w', markup)
         self.assertNotIn("evil.test", markup)
         self.assertIn('loading="lazy"', markup)
+        self.assertIn('sizes="(min-width: 808px) 760px,', markup)
         self.assertIn("&quot;photo&quot;", markup)
 
     def test_legacy_fallback_and_unknown_variant(self):

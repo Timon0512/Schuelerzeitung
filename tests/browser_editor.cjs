@@ -62,6 +62,23 @@ const assert = require('node:assert/strict');
     await insert.click();
     assert.equal(await page.getByText('Noch keine Bilder verfügbar.', { exact: false }).isVisible(), true);
     await page.setContent(`<!doctype html><form>
+      <textarea id="id_body" name="body" class="kaktus-editor"></textarea>
+      </form><script>${bundle}</script>`);
+    const editor = page.locator('.tiptap');
+    const paste = (html, text) => editor.evaluate((element, [html, text]) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/html', html);
+      clipboardData.setData('text/plain', text);
+      element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+    }, [html, text]);
+    const body = page.locator('#id_body');
+    await editor.focus();
+    await paste('<p><img src="file:///word/media/image001.png">&nbsp;</p>', 'Erster Absatz\nZweiter Absatz');
+    assert.equal(await body.inputValue(), '<p>Erster Absatz</p><p>Zweiter Absatz</p>');
+    await editor.press('Control+a');
+    await paste('<p class="MsoNormal"><b>Einleitung</b></p><p>Artikeltext</p>', 'Einleitung\nArtikeltext');
+    assert.equal(await body.inputValue(), '<p><strong>Einleitung</strong></p><p>Artikeltext</p>');
+    await page.setContent(`<!doctype html><form>
       <select name="hero_image"><option value="">---------</option><option value="${id}">Ein Testbild</option></select>
       <textarea id="id_body" name="body" class="kaktus-editor">&lt;img data-media-id="${id}" src="/medien/${id}"&gt;</textarea>
       </form><script>${bundle}</script>`);

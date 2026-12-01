@@ -86,7 +86,16 @@ document.addEventListener('DOMContentLoaded', () => {
         InternalImage.configure({ showCrops: Boolean(media), isAllowed: id => imageOptions().some(option => option.value === id) }),
       ],
       content: textarea.value,
-      editorProps: { attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Artikeltext' } },
+      editorProps: {
+        attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Artikeltext' },
+        handlePaste(view, event, slice) {
+          const text = event.clipboardData?.getData('text/plain');
+          if (!text?.trim()) return false;
+          // A clipboard can include usable text alongside HTML the editor cannot import.
+          const content = slice.content.textBetween(0, slice.content.size, '', node => node.isBlock ? '\uFFFC' : '');
+          return !content.trim() && view.pasteText(text);
+        },
+      },
       onUpdate: ({ editor }) => {
         textarea.value = editor.getHTML();
         textarea.dispatchEvent(new Event('input', { bubbles: true }));

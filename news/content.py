@@ -54,7 +54,8 @@ def clean_body(value, images=(), *, private=False, render=False, captions=None):
                     attrs = image_attributes(image, private=private)
                     tag = f'<img data-media-id="{image.pk}" src="{escape(attrs["src"], quote=True)}" alt="{escape(image.alt_text, quote=True)}">'
                     if attrs["srcset"]:
-                        tag = tag[:-1] + f' srcset="{escape(attrs["srcset"], quote=True)}" sizes="auto, (min-width: 808px) 760px, (min-width: 480px) calc(100vw - 48px), calc(100vw - 32px)">'
+                        # WebKit can lay out lazy images with sizes="auto" in a 300×150 box.
+                        tag = tag[:-1] + f' srcset="{escape(attrs["srcset"], quote=True)}" sizes="(min-width: 808px) 760px, (min-width: 480px) calc(100vw - 48px), calc(100vw - 32px)">'
                     # Inline-safe wrapper: editor images may be inside a paragraph.
                     dimensions = f' width="{image.width}" height="{image.height}" loading="lazy"'
                     tag = tag[:-1] + dimensions + ">"
