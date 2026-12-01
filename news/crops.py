@@ -2,7 +2,7 @@ import re
 
 MIN_ZOOM = 100
 MAX_ZOOM = 300
-TEXT_RATIOS = {"original": None, "4-3": "4 / 3", "1-1": "1 / 1", "16-9": "16 / 9"}
+TEXT_RATIOS = {"original": None, "4-3": (4, 3), "1-1": (1, 1), "16-9": (16, 9)}
 CROP_PATTERN = re.compile(r"(original|4-3|1-1|16-9)/([0-9]{1,3})/([0-9]{1,3})/([0-9]{3})")
 
 

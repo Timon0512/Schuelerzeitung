@@ -42,6 +42,32 @@ const assert = require('node:assert/strict');
         assert.equal(await page.locator('h1').count(), 1, `${name}: one h1`);
         assert.equal(await page.evaluate(() => document.fonts.check('18px "Source Serif 4"') && document.fonts.check('16px "Source Sans 3"')), true);
         assert.equal(await page.locator('img').evaluateAll(images => images.every(img => img.complete && img.naturalWidth > 0)), true, `${name}: image load`);
+        if (name === 'article.html' || name === 'preview.html') {
+          const layout = await page.locator('.article-body .text-image').evaluate(figure => {
+            const wrapper = figure.parentElement;
+            const text = wrapper.nextElementSibling;
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            const line = range.getClientRects()[0];
+            const frame = figure.getBoundingClientRect();
+            const image = figure.querySelector('img');
+            const heading = text.nextElementSibling.getBoundingClientRect();
+            return {
+              width: image.offsetWidth,
+              height: image.offsetHeight,
+              captionBelowImage: figure.querySelector('.caption').offsetTop >= image.offsetTop + image.offsetHeight,
+              textBeside: line.right < frame.left && line.top < frame.bottom,
+              textBelow: line.top >= frame.bottom,
+              headingBelow: heading.top >= frame.bottom,
+            };
+          });
+          assert.equal(layout.width, width < 768 ? width - 32 : 300, `${name}: image width at ${width}`);
+          assert.equal(layout.height, layout.width / 2, `${name}: photo aspect ratio at ${width}`);
+          assert.equal(layout.textBeside, width >= 768, `${name}: text flows beside image on wider screens`);
+          assert.equal(layout.textBelow, width < 768, `${name}: text flows below image on phones`);
+          assert.equal(layout.captionBelowImage, true, `${name}: caption stays with image`);
+          assert.equal(layout.headingBelow, true, `${name}: heading clears image`);
+        }
         if (captures.has(name.replace('.html',''))) await page.screenshot({path:`${fixtures}/${name.replace('.html','')}-${width}.png`,fullPage:true});
       }
       await page.goto('http://fixture.test/home.html');

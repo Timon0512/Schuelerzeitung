@@ -449,17 +449,10 @@ main:focus {
   transform-origin:var(--crop-x) var(--crop-y)
 }
 .article-body .text-crop {
-  aspect-ratio:var(--crop-ratio);
-  margin-block:var(--lg) var(--sm)
-}
-.article-body .text-image > .text-crop {
-  margin:0
+  aspect-ratio:var(--crop-ratio)
 }
 .article-body .text-crop > img {
-  display:block;
-  width:100%;
   height:100%;
-  margin:0;
   object-fit:cover;
   object-position:var(--crop-x) var(--crop-y)
 }
@@ -476,6 +469,9 @@ main:focus {
   line-height:1.65;
   overflow-wrap:anywhere
 }
+.article-body {
+  display:flow-root
+}
 .article-body h2 {
   font-size:2rem;
   margin:var(--xl) 0 var(--md)
@@ -488,16 +484,31 @@ main:focus {
   padding:var(--md) var(--lg);
   border-block:1px solid var(--line)
 }
-.article-body img {
-  margin-block:var(--lg) var(--sm);
-  max-width:100%
-}
-.text-image {
+.article-body .text-image {
   display:block;
-  margin-block:var(--lg)
+  width:var(--text-image-narrow);
+  max-width:100%;
+  margin:var(--lg) auto
 }
-.text-image img {
-  margin:0
+.article-body .text-image img {
+  width:100%
+}
+.article-body .text-image > img {
+  max-height:440px;
+  object-fit:contain
+}
+@media(min-width:768px) {
+  .article-body .text-image {
+    width:var(--text-image-wide)
+  }
+  .article-body > .text-image,.article-body > p > .text-image {
+    float:right;
+    clear:right;
+    margin:0 0 var(--md) var(--lg)
+  }
+  .article-body > :is(h2,h3,ul,ol,blockquote) {
+    clear:both
+  }
 }
 .article-end {
   border-top:1px solid var(--rule);

@@ -28,7 +28,7 @@ def fixtures():
     articles = [Article(pk=i+1, title=title, slug=f"beispiel-{i}", category=categories[i % 4],
         hero_image=media, status="published", published_at=datetime(2026,9,25-i,tzinfo=timezone.utc),
         excerpt="Fiktiver Beispieltext: Neue Ideen, gemeinsame Projekte und ein anderer Blick auf den Alltag.",
-        body=f'<p>Dies ist ein fiktiver Beitrag zur Layoutprüfung. Er beschreibt keine tatsächliche Schulnachricht.</p><h2>Von der Idee zum gemeinsamen Projekt</h2><p>Ein guter Artikel macht neugierig, erklärt Zusammenhänge und lässt unterschiedliche Perspektiven zu Wort kommen.</p><p><img data-media-id="{media.pk}"></p><h2>Was wir mitnehmen</h2><p>Hier bleibt Platz für die Geschichten der Schulgemeinschaft. Die Redaktion prüft alle Texte vor der Veröffentlichung.</p>',
+        body=f'<p>Dies ist ein fiktiver Beitrag zur Layoutprüfung. Er beschreibt keine tatsächliche Schulnachricht.</p><h2>Von der Idee zum gemeinsamen Projekt</h2><p>Ein guter Artikel macht neugierig, erklärt Zusammenhänge und lässt unterschiedliche Perspektiven zu Wort kommen.</p><p><img data-media-id="{media.pk}"></p><p>Direkt nach dem Bild setzt sich der Artikeltext fort. Über die mehrere Zeilen lange Passage lässt sich prüfen, wie der Text neben dem Bild weiterläuft.</p><h2>Was wir mitnehmen</h2><p>Hier bleibt Platz für die Geschichten der Schulgemeinschaft. Die Redaktion prüft alle Texte vor der Veröffentlichung.</p>',
         body_text="Beispieltext " * 210) for i, title in enumerate(titles)]
     base = {"site": SiteSetting(), "nav_categories": categories, "description": "Isolierte Layoutprüfung mit fiktiven Inhalten.",
             "noindex": True}

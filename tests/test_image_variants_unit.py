@@ -78,8 +78,28 @@ class ImageVariantTests(unittest.TestCase):
         self.assertIn(f'/redaktion/medien/{media.pk}/small 640w', markup)
         self.assertNotIn("evil.test", markup)
         self.assertIn('loading="lazy"', markup)
-        self.assertIn('sizes="(min-width: 808px) 760px,', markup)
+        self.assertIn('sizes="(min-width: 768px) 300px, (min-width: 480px) 400px, min(calc(100vw - 32px), 400px)"', markup)
         self.assertIn("&quot;photo&quot;", markup)
+
+    def test_text_image_widths_follow_the_visible_ratio_and_source_size(self):
+        portrait = Media(width=1200, height=1600, caption="Bildunterschrift")
+        tiny = Media(width=96, height=80)
+        cases = (
+            (portrait, "", 330, 300),
+            (portrait, ' data-crop="original/50/50/120"', 330, 300),
+            (portrait, ' data-crop="1-1/50/50/100"', 400, 300),
+            (tiny, ' data-crop="1-1/50/50/100"', 80, 80),
+            (tiny, "", 96, 96),
+        )
+        for image, crop, narrow, wide in cases:
+            with self.subTest(width=image.width, crop=crop):
+                markup = clean_body(f'<p><img data-media-id="{image.pk}"{crop}></p>', [image], render=True)
+                self.assertIn(f'<p><span class="text-image" style="--text-image-narrow:{narrow}px;--text-image-wide:{wide}px">', markup)
+                self.assertIn(f'height="{image.height}"', markup)
+                if crop:
+                    self.assertIn(f'{crop}></span>', markup)
+                if image.caption:
+                    self.assertTrue(markup.endswith('<span class="caption">Bildunterschrift</span></span></p>'))
 
     def test_legacy_fallback_and_unknown_variant(self):
         with TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):

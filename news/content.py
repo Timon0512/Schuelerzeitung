@@ -31,6 +31,46 @@ def body_image_ids(value):
     return list(ids)
 
 
+def render_text_image(image, crop, caption_html, *, private):
+    from .image_variants import image_attributes
+
+    ratio = TEXT_RATIOS[crop[0]] if crop else None
+    narrow_width = 400
+    dimensions = ""
+    if image.width and image.height:
+        ratio = ratio or (image.width, image.height)
+        ratio_width, ratio_height = ratio
+        narrow_width = max(1, min(narrow_width, image.width, min(440, image.height) * ratio_width // ratio_height))
+        dimensions = f' width="{image.width}" height="{image.height}"'
+    wide_width = min(300, narrow_width)
+
+    attrs = image_attributes(image, private=private)
+    responsive = ""
+    if attrs["srcset"]:
+        # Explicit source sizes avoid the 300×150 fallback WebKit can use with sizes="auto".
+        sizes = f"(min-width: 768px) {wide_width}px, (min-width: 480px) {narrow_width}px, min(calc(100vw - 32px), {narrow_width}px)"
+        responsive = f' srcset="{escape(attrs["srcset"], quote=True)}" sizes="{sizes}"'
+    tag = (
+        f'<img data-media-id="{image.pk}" src="{escape(attrs["src"], quote=True)}" '
+        f'alt="{escape(image.alt_text, quote=True)}"{responsive}{dimensions} loading="lazy"'
+    )
+    if crop:
+        name, x, y, zoom = crop
+        ratio_style = f"{ratio[0]} / {ratio[1]}" if ratio else "auto"
+        tag = (
+            f'<span class="text-crop" style="{crop_style(x, y, zoom)};--crop-ratio:{ratio_style}">'
+            f'{tag} data-crop="{name}/{x}/{y}/{zoom}"></span>'
+        )
+    else:
+        tag += ">"
+
+    # A span keeps the markup valid for images stored inside paragraphs.
+    return (
+        f'<span class="text-image" style="--text-image-narrow:{narrow_width}px;--text-image-wide:{wide_width}px">'
+        f'{tag}{caption_html}</span>'
+    )
+
+
 def clean_body(value, images=(), *, private=False, render=False, captions=None):
     allowed = {str(image.pk): image for image in images}
 
@@ -45,30 +85,24 @@ def clean_body(value, images=(), *, private=False, render=False, captions=None):
                 return
             image_attrs = dict(attrs)
             image = allowed.get(image_attrs.get("data-media-id"))
-            if image:
-                crop = text_crop(image_attrs.get("data-crop"))
-                route = "/redaktion/medien/" if private else "/medien/"
-                tag = f'<img data-media-id="{image.pk}" src="{route}{image.pk}" alt="{escape(image.alt_text, quote=True)}">'
-                if render:
-                    from .image_variants import image_attributes
-                    attrs = image_attributes(image, private=private)
-                    tag = f'<img data-media-id="{image.pk}" src="{escape(attrs["src"], quote=True)}" alt="{escape(image.alt_text, quote=True)}">'
-                    if attrs["srcset"]:
-                        # WebKit can lay out lazy images with sizes="auto" in a 300×150 box.
-                        tag = tag[:-1] + f' srcset="{escape(attrs["srcset"], quote=True)}" sizes="(min-width: 808px) 760px, (min-width: 480px) calc(100vw - 48px), calc(100vw - 32px)">'
-                    # Inline-safe wrapper: editor images may be inside a paragraph.
-                    dimensions = f' width="{image.width}" height="{image.height}" loading="lazy"'
-                    tag = tag[:-1] + dimensions + ">"
-                if crop:
-                    ratio, x, y, zoom = crop
-                    tag = tag[:-1] + f' data-crop="{ratio}/{x}/{y}/{zoom}">'
-                    if render:
-                        ratio_value = TEXT_RATIOS[ratio] or f"{image.width} / {image.height}"
-                        tag = f'<span class="text-crop" style="{crop_style(x, y, zoom)};--crop-ratio:{ratio_value}">{tag}</span>'
-                caption = (captions or {}).get(str(image.pk)) or image.caption
-                if (private or render) and caption:
-                    tag = f'<span class="text-image">{tag}<span class="caption">{escape(caption)}</span></span>'
-                self.output.append(tag)
+            if not image:
+                return
+            crop = text_crop(image_attrs.get("data-crop"))
+            caption = (captions or {}).get(str(image.pk)) or image.caption
+            caption_html = f'<span class="caption">{escape(caption)}</span>' if caption else ""
+            if render:
+                self.output.append(render_text_image(image, crop, caption_html, private=private))
+                return
+
+            route = "/redaktion/medien/" if private else "/medien/"
+            tag = f'<img data-media-id="{image.pk}" src="{route}{image.pk}" alt="{escape(image.alt_text, quote=True)}"'
+            if crop:
+                name, x, y, zoom = crop
+                tag += f' data-crop="{name}/{x}/{y}/{zoom}"'
+            tag += ">"
+            if private and caption_html:
+                tag = f'<span class="text-image">{tag}{caption_html}</span>'
+            self.output.append(tag)
 
         def handle_endtag(self, tag):
             if tag != "img":
